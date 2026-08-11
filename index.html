@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>INI`s TEST - Simple CBT</title>
+  <style>
+    :root{
+      --blue:#0ea5e9;
+      --yellow:#fcd34d;
+      --panel-bg: rgba(255,255,255,0.96);
+      --accent:#0369a1;
+      --muted:#475569;
+      --correct:#16a34a;
+      --wrong:#dc2626;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;
+      background: linear-gradient(90deg, var(--blue) 0%, var(--blue) 50%, var(--yellow) 50%, var(--yellow) 100%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .app {
+      width:980px;
+      max-width:98vw;
+      background:var(--panel-bg);
+      border-radius:12px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.15);
+      overflow:hidden;
+    }
+
+    header{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      padding:18px 20px;
+      background:linear-gradient(90deg, rgba(2,6,23,0.02), rgba(2,6,23,0.02));
+      border-bottom:1px solid rgba(15,23,42,0.04);
+    }
+    h1{
+      margin:0;
+      font-size:1.25rem;
+      letter-spacing:0.6px;
+      color:#042a3a;
+      font-weight:700;
+    }
+    h1 .backtick { font-family: monospace; }
+
+    main{
+      display:flex;
+      gap:18px;
+      padding:18px;
+    }
+
+    /* left panel: setup */
+    .panel{
+      flex:0 0 360px;
+      padding:12px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.95));
+      border-radius:8px;
+      border:1px solid rgba(2,6,23,0.04);
+      height:540px;
+      overflow:auto;
+    }
+    label{ display:block; font-size:0.85rem; color:var(--muted); margin-bottom:6px }
+    textarea{
+      width:100%;
+      min-height:180px;
+      resize:vertical;
+      padding:10px;
+      border-radius:6px;
+      border:1px solid rgba(2,6,23,0.06);
+      font-family:inherit;
+      font-size:0.95rem;
+    }
+    .controls { margin-top:12px; display:flex; gap:8px; flex-wrap:wrap; align-items:center }
+    .controls input[type="number"]{ width:80px; padding:8px; border-radius:6px; border:1px solid rgba(2,6,23,0.06) }
+    .controls button{
+      padding:8px 12px; border-radius:8px; border:0; cursor:pointer; background:var(--accent); color:white; font-weight:600;
+    }
+    .small-btn{ background:#64748b; padding:8px 10px }
+    .info{ margin-top:12px; font-size:0.85rem; color:var(--muted) }
+
+    /* right panel: quiz area */
+    .quiz{
+      flex:1 1 auto;
+      padding:14px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.98));
+      border-radius:8px;
+      border:1px solid rgba(2,6,23,0.04);
+      height:540px;
+      display:flex;
+      flex-direction:column;
+    }
+
+    .meta{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:12px;
+    }
+    .meta .timer{
+      font-weight:700;
+      color:#0f1724;
+      background:rgba(2,6,23,0.03);
+      padding:6px 10px;
+      border-radius:8px;
+    }
+    .meta .progress{ color:var(--muted); font-size:0.95rem }
+
+    .question-area{
+      flex:1 1 auto;
+      display:flex;
+      flex-direction:column;
+      justify-content:center;
+      align-items:stretch;
+      gap:12px;
+    }
+    .q-text{
+      font-size:1.1rem;
+      color:#062a3a;
+      min-height:64px;
+      line-height:1.4;
+      padding:12px;
+      background:linear-gradient(180deg, rgba(14,165,233,0.06), rgba(252,211,77,0.03));
+      border-radius:8px;
+      border:1px solid rgba(2,6,23,0.03);
+      display:flex; align-items:center;
+    }
+
+    .options{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:10px;
+    }
+    .option-btn{
+      padding:12px;
+      border-radius:8px;
+      border:1px solid rgba(2,6,23,0.06);
+      background:white;
+      cursor:pointer;
+      text-align:left;
+      font-size:1rem;
+    }
+    .option-btn[disabled]{ cursor:default; opacity:0.9 }
+    .feedback{ margin-top:8px; font-weight:700 }
+
+    .bottom{
+      margin-top:12px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+    }
+    .btn-primary{ background:var(--accent); color:white; padding:10px 14px; border-radius:8px; border:0; cursor:pointer; font-weight:700 }
+    .btn-ghost{ background:transparent; border:1px solid rgba(2,6,23,0.06); padding:8px 12px; border-radius:8px; cursor:pointer }
+
+    .summary{
+      padding:12px;
+      border-radius:8px;
+      border:1px dashed rgba(2,6,23,0.06);
+      background:rgba(2,6,23,0.02);
+      color:var(--muted);
+    }
+
+    footer{ padding:12px 18px; text-align:center; font-size:0.85rem; color:var(--muted) }
+
+    @media (max-width:900px){
+      main{ flex-direction:column; }
+      .panel{ width:100%; height:auto }
+      .quiz{ width:100%; height:auto }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app" role="application" aria-labelledby="app-title">
+    <header>
+      <h1 id="app-title"><span class="backtick">INI`s</span> TEST</h1>
+      <div style="font-size:0.9rem; color:var(--muted)">Simple, local MCQ generator • no external services</div>
+    </header>
+
+    <main>
+      <section class="panel" aria-label="Setup panel">
+        <label for="file">Upload material (.txt) or paste text below:</label>
+        <input id="file" type="file" accept=".txt" />
+        <div style="height:8px"></div>
+        <textarea id="source" placeholder="Paste or drop text here..."></textarea>
+
+        <div class="controls" aria-hidden="false">
+          <div>
+            <label for="numQ">Questions:</label><br/>
+            <input id="numQ" type="number" min="1" max="50" value="10" />
+          </div>
+
+          <div>
+            <label for="minutes">Timer (minutes):</label><br/>
+            <input id="minutes" type="number" min="1" max="180" value="5" />
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <button id="generate" class="small-btn" title="Generate MCQs">Generate</button>
+            <button id="start" class="btn-primary" title="Start quiz">Start Quiz</button>
+          </div>
+        </div>
+
+        <div class="info">
+          Tips: Use clear/plain text. The generator blanks a key word in a sentence and makes 4 options (one correct). It's deterministic and simple to keep it reliable.
+        </div>
+
+        <div style="height:12px"></div>
+        <div class="summary" id="genSummary" aria-live="polite">No questions generated yet.</div>
+      </section>
+
+      <section class="quiz" aria-label="Quiz panel">
+        <div class="meta">
+          <div class="progress" id="progress">Questions: 0</div>
+          <div class="timer" id="timer">00:00</div>
+        </div>
+
+        <div class="question-area" id="questionArea">
+          <div class="q-text" id="qText">Generate questions and press Start Quiz to begin.</div>
+
+          <div class="options" id="options" aria-live="polite" aria-atomic="true">
+            <!-- option buttons injected here -->
+          </div>
+
+          <div class="feedback" id="feedback" aria-live="polite"></div>
+        </div>
+
+        <div class="bottom">
+          <div>
+            <button id="prevBtn" class="btn-ghost" disabled>Previous</button>
+            <button id="nextBtn" class="btn-ghost" disabled>Next</button>
+          </div>
+          <div>
+            <button id="submitBtn" class="btn-primary" disabled>Submit & Finish</button>
+          </div>
+        </div>
+
+        <div style="height:10px"></div>
+        <div id="resultBox" style="display:none"></div>
+      </section>
+    </main>
+
+    <footer>Built for simple testing. Want features (images, rich formatting, better distractors)? Tell me which and I'll extend it.</footer>
+  </div>
+
+  <script>
+    // Simple deterministic MCQ generator and quiz logic
+    (function(){
+      // Elements
+      const fileInput = document.getElementById('file');
+      const src = document.getElementById('source');
+      const generateBtn = document.getElementById('generate');
+      const startBtn = document.getElementById('start');
+      const numQInput = document.getElementById('numQ');
+      const minutesInput = document.getElementById('minutes');
+
+      const genSummary = document.getElementById('genSummary');
+      const progressEl = document.getElementById('progress');
+      const timerEl = document.getElementById('timer');
+      const qText = document.getElementById('qText');
+      const optionsEl = document.getElementById('options');
+      const feedbackEl = document.getElementById('feedback');
+      const prevBtn = document.getElementById('prevBtn');
+      const nextBtn = document.getElementById('nextBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      const resultBox = document.getElementById('resultBox');
+
+      let questions = []; // {text, answer, options}
+      let current = 0;
+      let score = 0;
+      let started = false;
+      let remainingSeconds = 0;
+      let timerId = null;
+      let answered = []; // track answers
+
+      // Basic stopwords list to avoid selecting common words
+      const STOPWORDS = new Set(("a,about,above,after,again,against,all,am,an,and,any,are,aren't,as,at,be,because,been,before,being,below,between,both,but,by,could,couldn't,did,didn't,do,does,doesn't,doing,don't,down,during,each,few,for,from,further,had,hadn't,has,hasn't,have,haven't,having,he,he'd,he'll,he's,her,here,here's,hers,herself,him,himself,his,how,how's,i,i'd,i'll,i'm,i've,if,in,into,is,isn't,it,it's,its,itself,let's,me,more,most,mustn't,my,myself,no,nor,not,of,off,on,once,only,or,other,ought,our,ours,ourselves,out,over,own,same,shan't,she,she'd,she'll,she's,should,shouldn't,so,some,such,than,that,that's,the,their,theirs,them,themselves,then,there,there's,these,they,they'd,they'll,they're,they've,this,those,through,to,too,under,until,up,very,was,wasn't,we,we'd,we'll,we're,we've,were,weren't,what,what's,when,when's,where,where's,which,while,who,who's,whom,why,why's,with,won't,would,wouldn't,you,you'd,you'll,you're,you've,your,yours,yourself,yourselves").split(","));
+
+      // Some fallback distractor words
+      const FALLBACK_WORDS = ["system","process","method","function","result","example","information","concept","problem","resource","model","data","object"];
+
+      // Helpers
+      function readUploadedFile(file){
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = () => reject(reader.error);
+          reader.readAsText(file);
+        });
+      }
+
+      fileInput.addEventListener('change', async (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        try{
+          const text = await readUploadedFile(file);
+          src.value = text;
+          genSummary.textContent = 'File loaded. Paste or edit the text if you want, then press Generate.';
+        } catch (err) {
+          genSummary.textContent = 'Error reading file: ' + String(err);
+        }
+      });
+
+      function splitSentences(text){
+        // naive sentence splitter by ., ?, ! — keep sentences that are reasonably long
+        const raw = text.replace(/\r\n/g,' ').replace(/\n/g,' ').trim();
+        const parts = raw.split(/(?<=[.!?])\s+/);
+        return parts.map(s => s.trim()).filter(s => s.length > 20); // ignore very short fragments
+      }
+
+      function tokenizeWords(sentence){
+        return sentence
+          .replace(/[\u2018\u2019\u201C\u201D]/g,"'") // normalize quotes
+          .replace(/[^0-9A-Za-z'\-]/g,' ')
+          .split(/\s+/)
+          .map(w => w.trim())
+          .filter(Boolean);
+      }
+
+      function chooseCandidate(sentence){
+        const words = tokenizeWords(sentence);
+        // prefer longer, non-stopwords, alphabetical words (no numbers)
+        const candidates = words.filter(w => w.length > 4 && /^[A-Za-z\-']+$/.test(w) && !STOPWORDS.has(w.toLowerCase()));
+        if (candidates.length === 0) {
+          // fallback: any word >3 chars
+          const alt = words.filter(w => w.length > 3 && /^[A-Za-z\-']+$/.test(w));
+          if (alt.length === 0) return null;
+          // choose longest
+          return alt.sort((a,b)=>b.length-a.length)[0];
+        }
+        // choose the longest candidate
+        return candidates.sort((a,b)=>b.length-a.length)[0];
+      }
+
+      function pickDistractors(answer, pool, needed=3){
+        const cleanAns = answer.toLowerCase();
+        // pool is array of words
+        let candidates = pool.filter(w => w.toLowerCase() !== cleanAns && /^[A-Za-z\-']+$/.test(w));
+        // prefer similar length within +-2
+        const targetLen = answer.length;
+        candidates = candidates.filter(w => Math.abs(w.length - targetLen) <= 2);
+        // unique and not stopwords
+        const uniq = Array.from(new Set(candidates.map(w => w.trim()))).filter(w => !STOPWORDS.has(w.toLowerCase()));
+        // if not enough, relax length filter
+        if (uniq.length < needed) {
+          const more = pool.filter(w => w.toLowerCase() !== cleanAns && !STOPWORDS.has(w.toLowerCase()));
+          uniq.push(...more);
+        }
+        // fallback to built-in words
+        let out = [];
+        for (let i=0;i<uniq.length && out.length<needed;i++){
+          if (uniq[i] && uniq[i].toLowerCase() !== cleanAns) out.push(uniq[i]);
+        }
+        // final fallback: random words
+        let fi=0;
+        while (out.length < needed && fi < FALLBACK_WORDS.length){
+          const w = FALLBACK_WORDS[fi++];
+          if (!out.includes(w) && w.toLowerCase() !== cleanAns) out.push(w);
+        }
+        // ensure uniqueness
+        out = Array.from(new Set(out)).slice(0,needed);
+        return out;
+      }
+
+      function shuffleArray(a){
+        for (let i=a.length-1;i>0;i--){
+          const j = Math.floor(Math.random()*(i+1));
+          [a[i],a[j]] = [a[j],a[i]];
+        }
+        return a;
+      }
+
+      function generateFromText(text, maxQuestions=10){
+        const sentences = splitSentences(text);
+        const poolWords = [];
+        const candidatePairs = []; // {sentence,answer}
+        for (const s of sentences){
+          const cand = chooseCandidate(s);
+          if (cand){
+            candidatePairs.push({sentence:s, answer:cand});
+            tokenizeWords(s).forEach(w => poolWords.push(w));
+          }
+          if (candidatePairs.length >= maxQuestions) break;
+        }
+        // If not enough candidate pairs, try to relax sentence length and retest
+        if (candidatePairs.length < Math.min(3, maxQuestions)){
+          const relaxed = text.split(/[.?!]/).map(s=>s.trim()).filter(Boolean);
+          for (const s of relaxed){
+            if (candidatePairs.length >= maxQuestions) break;
+            const cand = chooseCandidate(s);
+            if (cand){
+              candidatePairs.push({sentence:s, answer:cand});
+              tokenizeWords(s).forEach(w => poolWords.push(w));
+            }
+          }
+        }
+
+        // Build questions
+        const qs = [];
+        for (const pair of candidatePairs){
+          const ans = pair.answer;
+          // create blanked sentence (replace exact match ignoring case), keep punctuation
+          const re = new RegExp('\\b' + ans.replace(/[-\/\\^$*+?.()|[\]{}]/g,'\\$&') + '\\b', 'i');
+          let qtext = pair.sentence.replace(re, '_____');
+          if (!qtext.includes('_____')) {
+            // fallback: replace first long word
+            const tok = tokenizeWords(pair.sentence).find(w=>w.length>3);
+            if (tok) qtext = pair.sentence.replace(new RegExp('\\b'+tok+'\\b','i'),'_____');
+          }
+
+          const distractors = pickDistractors(ans, poolWords, 3);
+          const opts = shuffleArray([ans, ...distractors].slice(0,4));
+          qs.push({text:qtext, answer:ans, options:opts});
+        }
+        return qs;
+      }
+
+      // UI functions
+      function updateGenSummary(){
+        if (questions.length === 0) genSummary.textContent = 'No questions generated yet.';
+        else genSummary.textContent = `Generated ${questions.length} question(s). You can Start Quiz or edit source and regenerate.`;
+      }
+
+      generateBtn.addEventListener('click', () => {
+        const text = src.value || '';
+        const numQ = Math.max(1, Math.min(50, parseInt(numQInput.value) || 10));
+        if (!text.trim()){
+          genSummary.textContent = 'Please paste text or upload a .txt file first.';
+          return;
+        }
+        questions = generateFromText(text, numQ);
+        // ensure at least 1 question
+        if (questions.length === 0) {
+          genSummary.textContent = 'Could not generate questions from the provided material. Try longer, clearer sentences.';
+          return;
+        }
+        // cap to requested number
+        questions = questions.slice(0, numQ);
+        answered = Array(questions.length).fill(null);
+        updateGenSummary();
+        progressEl.textContent = `Questions: ${questions.length}`;
+        qText.textContent = 'Ready. Press Start Quiz to begin.';
+        optionsEl.innerHTML = '';
+        feedbackEl.textContent = '';
+        resultBox.style.display = 'none';
+      });
+
+      // Timer
+      function formatTime(sec){
+        const mm = Math.floor(sec/60).toString().padStart(2,'0');
+        const ss = (sec%60).toString().padStart(2,'0');
+        return `${mm}:${ss}`;
+      }
+
+      function startTimer(totalSeconds){
+        remainingSeconds = totalSeconds;
+        timerEl.textContent = formatTime(remainingSeconds);
+        if (timerId) clearInterval(timerId);
+        timerId = setInterval(() => {
+          remainingSeconds--;
+          timerEl.textContent = formatTime(remainingSeconds);
+          if (remainingSeconds <= 0) {
+            clearInterval(timerId);
+            timerId = null;
+            finishQuiz(true); // time up
+          }
+        }, 1000);
+      }
+
+      function stopTimer(){
+        if (timerId) {
+          clearInterval(timerId);
+          timerId = null;
+        }
+      }
+
+      // Quiz control
+      startBtn.addEventListener('click', () => {
+        if (questions.length === 0) {
+          genSummary.textContent = 'No generated questions. Press Generate first.';
+          return;
+        }
+        // initialize
+        started = true;
+        current = 0;
+        score = 0;
+        answered = Array(questions.length).fill(null);
+        // start timer
+        const mins = Math.max(1, Math.min(180, parseInt(minutesInput.value) || 5));
+        startTimer(mins * 60);
+        showQuestion(current);
+        prevBtn.disabled = true;
+        nextBtn.disabled = false;
+        submitBtn.disabled = false;
+        feedbackEl.textContent = '';
+        resultBox.style.display = 'none';
+      });
+
+      function showQuestion(idx){
+        const q = questions[idx];
+        progressEl.textContent = `Question ${idx+1} of ${questions.length}`;
+        qText.textContent = q.text;
+        optionsEl.innerHTML = '';
+        feedbackEl.textContent = '';
+        // render options
+        q.options.forEach(opt => {
+          const btn = document.createElement('button');
+          btn.className = 'option-btn';
+          btn.type = 'button';
+          btn.textContent = opt;
+          btn.addEventListener('click', () => selectAnswer(idx, opt, btn));
+          optionsEl.appendChild(btn);
+        });
+        // if already answered, show feedback and disable
+        if (answered[idx] !== null){
+          showAnswerState(idx);
+        }
+        prevBtn.disabled = (idx===0);
+        nextBtn.disabled = (idx >= questions.length-1);
+      }
+
+      function selectAnswer(idx, opt, btnEl){
+        if (!started) return;
+        if (answered[idx] !== null) return; // already answered
+        const correct = questions[idx].answer;
+        answered[idx] = opt;
+        // disable option buttons
+        const optionButtons = Array.from(optionsEl.querySelectorAll('button'));
+        optionButtons.forEach(b => b.disabled = true);
+        // mark selected
+        if (opt === correct){
+          btnEl.style.borderColor = 'rgba(16,185,129,0.45)';
+          btnEl.style.background = 'linear-gradient(90deg, rgba(16,185,129,0.08), rgba(16,185,129,0.02))';
+          feedbackEl.textContent = 'Correct';
+          feedbackEl.style.color = 'var(--correct)';
+          score++;
+        } else {
+          // highlight correct and wrong
+          optionButtons.forEach(b=>{
+            if (b.textContent === correct){
+              b.style.borderColor = 'rgba(16,185,129,0.6)';
+              b.style.background = 'linear-gradient(90deg, rgba(16,185,129,0.08), rgba(16,185,129,0.02))';
+            }
+            if (b === btnEl){
+              b.style.borderColor = 'rgba(220,38,38,0.6)';
+              b.style.background = 'linear-gradient(90deg, rgba(220,38,38,0.06), rgba(220,38,38,0.02))';
+            }
+          });
+          feedbackEl.textContent = `Incorrect — correct: ${correct}`;
+          feedbackEl.style.color = 'var(--wrong)';
+        }
+      }
+
+      function showAnswerState(idx){
+        const ans = answered[idx];
+        const correct = questions[idx].answer;
+        const optionButtons = Array.from(optionsEl.querySelectorAll('button'));
+        optionButtons.forEach(b=>{
+          b.disabled = true;
+          if (b.textContent === correct){
+            b.style.borderColor = 'rgba(16,185,129,0.6)';
+            b.style.background = 'linear-gradient(90deg, rgba(16,185,129,0.08), rgba(16,185,129,0.02))';
+          }
+          if (ans && b.textContent === ans && ans !== correct){
+            b.style.borderColor = 'rgba(220,38,38,0.6)';
+            b.style.background = 'linear-gradient(90deg, rgba(220,38,38,0.06), rgba(220,38,38,0.02))';
+          }
+        });
+        if (ans === correct) {
+          feedbackEl.textContent = 'Answered: Correct';
+          feedbackEl.style.color = 'var(--correct)';
+        } else {
+          feedbackEl.textContent = `Answered: Incorrect (correct: ${correct})`;
+          feedbackEl.style.color = 'var(--wrong)';
+        }
+      }
+
+      prevBtn.addEventListener('click', () => {
+        if (current > 0) {
+          current--;
+          showQuestion(current);
+        }
+      });
+
+      nextBtn.addEventListener('click', () => {
+        if (current < questions.length - 1){
+          current++;
+          showQuestion(current);
+        }
+      });
+
+      submitBtn.addEventListener('click', () => {
+        // confirm finish
+        finishQuiz(false);
+      });
+
+      function finishQuiz(timeUp){
+        stopTimer();
+        started = false;
+        // compute score if some unanswered: score counts only answered correct
+        // Show result summary
+        const total = questions.length;
+        const answeredCount = answered.filter(a=>a!==null).length;
+        const percent = Math.round((score/total)*100);
+        resultBox.style.display = 'block';
+        resultBox.innerHTML = `
+          <div class="summary">
+            <div style="font-weight:800; font-size:1.1rem">${timeUp ? 'Time is up' : 'Quiz finished'}</div>
+            <div>Score: ${score} / ${total} (${percent}%)</div>
+            <div>Answered: ${answeredCount} / ${total}</div>
+            <div style="margin-top:8px"><button id="retryBtn" class="btn-ghost">Retry Quiz</button> <button id="regenBtn" class="btn-ghost">Regenerate</button></div>
+          </div>
+        `;
+        // disable nav/submit
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        submitBtn.disabled = true;
+        // attach retry & regenerate
+        document.getElementById('retryBtn').addEventListener('click', () => {
+          // reset answers and start again with same questions
+          answered = Array(questions.length).fill(null);
+          score = 0;
+          startBtn.click();
+          resultBox.style.display = 'none';
+        });
+        document.getElementById('regenBtn').addEventListener('click', () => {
+          // regenerate from source
+          generateBtn.click();
+          resultBox.style.display = 'none';
+        });
+      }
+
+      // keyboard support: number keys to choose option 1-4 when visible
+      window.addEventListener('keydown', (e) => {
+        if (!started) return;
+        const key = e.key;
+        if (['1','2','3','4'].includes(key)){
+          const idx = parseInt(key)-1;
+          const btns = optionsEl.querySelectorAll('button');
+          if (btns[idx] && !btns[idx].disabled){
+            btns[idx].click();
+          }
+        }
+        if (key === 'ArrowRight') nextBtn.click();
+        if (key === 'ArrowLeft') prevBtn.click();
+      });
+
+      // small convenience: auto-generate when source changes
+      // (kept optional: user still must press Generate)
+      src.addEventListener('input', () => {
+        genSummary.textContent = 'Text edited. Press Generate to create or update questions.';
+      });
+
+      // initial
+      updateGenSummary();
+      timerEl.textContent = '00:00';
+      progressEl.textContent = 'Questions: 0';
+    })();
+  </script>
+</body>
+</html>
